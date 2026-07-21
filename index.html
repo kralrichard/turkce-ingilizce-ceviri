@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Türkçe → İngilizce Çeviri Pratiği</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273449;
+    --text:#e2e8f0; --muted:#94a3b8; --line:#334155;
+    --accent:#6366f1; --accent2:#818cf8;
+    --green:#22c55e; --green-bg:#052e1a;
+    --yellow:#eab308; --red:#ef4444;
+    --hint:#f59e0b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(160deg,#0f172a,#1e1b4b);
+    color:var(--text); min-height:100vh;
+    display:flex; align-items:flex-start; justify-content:center;
+    padding:24px 16px 60px;
+  }
+  .wrap{width:100%;max-width:680px}
+  header{text-align:center;margin-bottom:20px}
+  header h1{font-size:1.5rem;font-weight:800;letter-spacing:-.5px}
+  header h1 span{color:var(--accent2)}
+  header p{color:var(--muted);font-size:.9rem;margin-top:4px}
+
+  .levels{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}
+  .lvl{
+    border:1px solid var(--line);background:var(--card);
+    color:var(--muted);border-radius:999px;padding:6px 14px;
+    font-size:.85rem;font-weight:700;cursor:pointer;transition:.15s;
+  }
+  .lvl:hover{border-color:var(--accent2);color:var(--text)}
+  .lvl.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);
+    border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)
+  }
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .badge{
+    font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;
+    background:var(--card2);color:var(--accent2);padding:4px 10px;border-radius:8px;
+  }
+  .counter{font-size:.8rem;color:var(--muted)}
+
+  .label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+  .tr-sentence{
+    font-size:1.25rem;font-weight:600;line-height:1.4;
+    background:var(--card2);border-radius:12px;padding:16px;margin-bottom:16px;
+  }
+
+  textarea{
+    width:100%;min-height:80px;resize:vertical;
+    background:#0b1220;border:1px solid var(--line);border-radius:12px;
+    color:var(--text);font-size:1.05rem;padding:14px;font-family:inherit;
+  }
+  textarea:focus{outline:none;border-color:var(--accent2)}
+
+  .hint-box{
+    margin-top:12px;min-height:0;display:none;
+    background:var(--green-bg);border:1px dashed var(--hint);
+    border-radius:12px;padding:12px 14px;
+  }
+  .hint-box.show{display:block}
+  .hint-box .hlabel{font-size:.72rem;color:var(--hint);font-weight:700;letter-spacing:1px;margin-bottom:4px;text-transform:uppercase}
+  .hint-words{font-size:1.05rem;font-weight:600;line-height:1.5}
+  .hint-words .rest{color:var(--muted)}
+
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  button.act{
+    flex:1;min-width:110px;border:none;border-radius:12px;padding:13px;
+    font-size:.95rem;font-weight:800;cursor:pointer;transition:.15s;
+  }
+  .check{background:var(--accent);color:#fff}
+  .check:hover{background:var(--accent2)}
+  .hint{background:var(--hint);color:#3b2606}
+  .hint:hover{filter:brightness(1.08)}
+  .next{background:var(--card2);color:var(--text);border:1px solid var(--line)!important}
+  .next:hover{border-color:var(--accent2)!important}
+
+  .result{display:none;margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+  .result.show{display:block}
+  .score-row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .ring{position:relative;width:74px;height:74px;flex-shrink:0}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .pct{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:1.1rem;
+  }
+  .score-msg{font-size:.95rem;font-weight:600}
+  .score-msg small{display:block;color:var(--muted);font-weight:400;font-size:.82rem;margin-top:2px}
+
+  .answer{background:var(--card2);border-radius:12px;padding:14px;margin-top:6px}
+  .answer .ahead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+  .answer .alabel{font-size:.72rem;color:var(--green);font-weight:700;letter-spacing:1px;text-transform:uppercase}
+  .answer .atext{font-size:1.1rem;font-weight:600}
+  .answer .yourtext{margin-top:10px;font-size:.9rem;color:var(--muted)}
+  .answer .yourtext b{color:var(--text)}
+  .w-ok{color:var(--green)}
+  .w-miss{color:var(--red);text-decoration:line-through;opacity:.8}
+
+  .speak{
+    border:1px solid var(--line);background:#0b1220;color:var(--accent2);
+    border-radius:9px;padding:6px 11px;font-size:.8rem;font-weight:700;
+    cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:.15s;white-space:nowrap;
+  }
+  .speak:hover{border-color:var(--accent2);color:#fff}
+  .speak.sm{padding:3px 8px;font-size:.72rem}
+  .tr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+
+  .stats{display:flex;gap:10px;margin-top:16px;font-size:.8rem;color:var(--muted);justify-content:center;flex-wrap:wrap}
+  .stats b{color:var(--text)}
+  footer{text-align:center;color:var(--muted);font-size:.75rem;margin-top:22px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Türkçe → <span>İngilizce</span> Çeviri Pratiği</h1>
+    <p>Cümleyi çevir, doğruluğunu gör, takılırsan ipucu al, telaffuzu dinle</p>
+  </header>
+
+  <div class="levels" id="levels"></div>
+
+  <div class="card">
+    <div class="topbar">
+      <span class="badge" id="badge">A1</span>
+      <span class="counter" id="counter">1 / 1</span>
+    </div>
+
+    <div class="tr-head">
+      <div class="label" style="margin:0">Türkçe cümle</div>
+    </div>
+    <div class="tr-sentence" id="trSentence">—</div>
+
+    <div class="label">İngilizce çevirin</div>
+    <textarea id="input" placeholder="Write your English translation here..." autocomplete="off" spellcheck="false"></textarea>
+
+    <div class="hint-box" id="hintBox">
+      <div class="hlabel">İpucu 💡 <span id="hintCount"></span>
+        <button class="speak sm" id="btnSpeakHint" style="float:right;margin-top:-2px">🔊 Dinle</button>
+      </div>
+      <div class="hint-words" id="hintWords"></div>
+    </div>
+
+    <div class="btns">
+      <button class="act hint" id="btnHint">💡 İpucu ver</button>
+      <button class="act check" id="btnCheck">✓ Kontrol et</button>
+      <button class="act next" id="btnNext">→ Sonraki</button>
+    </div>
+
+    <div class="result" id="result">
+      <div class="score-row">
+        <div class="ring">
+          <svg width="74" height="74">
+            <circle cx="37" cy="37" r="31" stroke="#334155" stroke-width="7" fill="none"/>
+            <circle id="ringFg" cx="37" cy="37" r="31" stroke="#22c55e" stroke-width="7" fill="none"
+              stroke-linecap="round" stroke-dasharray="195" stroke-dashoffset="195"/>
+          </svg>
+          <div class="pct" id="pct">0%</div>
+        </div>
+        <div class="score-msg" id="scoreMsg"></div>
+      </div>
+      <div class="answer">
+        <div class="ahead">
+          <div class="alabel">Doğru cevap</div>
+          <button class="speak" id="btnSpeakAns">🔊 Telaffuzu dinle</button>
+        </div>
+        <div class="atext" id="answerText"></div>
+        <div class="yourtext" id="yourText"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div>Çözülen: <b id="stSolved">0</b></div>
+    <div>Ortalama: <b id="stAvg">0%</b></div>
+    <div>Kullanılan ipucu: <b id="stHints">0</b></div>
+  </div>
+
+  <footer>
+    Doğruluk, cevaptaki kelimelerle eşleşmeye göre hesaplanır. Farklı ama doğru çeviriler de olabilir.<br>
+    🔊 Telaffuz için tarayıcının sesi açık olmalı (Chrome/Edge önerilir).
+  </footer>
+</div>
+
+<script>
+/* ---------- Cümle havuzu (seviye bazlı, 30'ar cümle) ---------- */
+const DATA = {
+  A1: [
+    ["Ben bir öğrenciyim.", "I am a student."],
+    ["Bu benim evim.", "This is my house."],
+    ["O su içiyor.", "She is drinking water."],
+    ["Kedim çok küçük.", "My cat is very small."],
+    ["Bugün hava güzel.", "The weather is nice today."],
+    ["Ben okula giderim.", "I go to school."],
+    ["Adım Ali.", "My name is Ali."],
+    ["Biz mutluyuz.", "We are happy."],
+    ["Sen çok iyisin.", "You are very good."],
+    ["Bu bir kitap.", "This is a book."],
+    ["O bir doktor.", "He is a doctor."],
+    ["Bir köpeğim var.", "I have a dog."],
+    ["Süt severim.", "I like milk."],
+    ["Onlar arkadaş.", "They are friends."],
+    ["Kapı açık.", "The door is open."],
+    ["Annem mutfakta.", "My mother is in the kitchen."],
+    ["Ben yorgunum.", "I am tired."],
+    ["Bu araba kırmızı.", "This car is red."],
+    ["Saat üç.", "It is three o clock."],
+    ["Ben elma yerim.", "I eat apples."],
+    ["O top oynuyor.", "He is playing ball."],
+    ["Biz evdeyiz.", "We are at home."],
+    ["Bu senin kalemin.", "This is your pen."],
+    ["Babam çalışıyor.", "My father is working."],
+    ["Ben on yaşındayım.", "I am ten years old."],
+    ["Çiçekler güzel.", "The flowers are beautiful."],
+    ["O uyuyor.", "She is sleeping."],
+    ["Bugün pazartesi.", "Today is Monday."],
+    ["Sınıfta bir öğretmen var.", "There is a teacher in the class."],
+    ["Ben Türküm.", "I am Turkish."]
+  ],
+  A2: [
+    ["Her sabah kahvaltı yaparım.", "I have breakfast every morning."],
+    ["Dün sinemaya gittik.", "We went to the cinema yesterday."],
+    ["O İngilizce konuşabilir.", "She can speak English."],
+    ["Yarın arkadaşımı ziyaret edeceğim.", "I will visit my friend tomorrow."],
+    ["Hava soğuk olduğu için ceket giydim.", "I wore a jacket because the weather was cold."],
+    ["Ben genellikle çay içerim.", "I usually drink tea."],
+    ["Otobüs on dakika sonra geliyor.", "The bus is coming in ten minutes."],
+    ["O şimdi ödevini yapıyor.", "He is doing his homework now."],
+    ["Bu elbise senin için çok güzel.", "This dress is very nice for you."],
+    ["Ailem köyde yaşıyor.", "My family lives in the village."],
+    ["Geçen yaz İstanbul'a gittim.", "I went to Istanbul last summer."],
+    ["Yüzme bilmiyorum.", "I cannot swim."],
+    ["Bana yardım eder misin?", "Can you help me?"],
+    ["O her gün futbol oynar.", "He plays football every day."],
+    ["Markete gitmem gerekiyor.", "I need to go to the market."],
+    ["Kız kardeşim benden büyük.", "My sister is older than me."],
+    ["Sabah erken kalktım.", "I got up early in the morning."],
+    ["Ne yemek istiyorsun?", "What do you want to eat?"],
+    ["Hafta sonu ne yaptın?", "What did you do at the weekend?"],
+    ["Yeni bir telefon aldım.", "I bought a new phone."],
+    ["Onu tanımıyorum.", "I do not know him."],
+    ["Bu kitabı okumak istiyorum.", "I want to read this book."],
+    ["Çok meşgulüm.", "I am very busy."],
+    ["Yağmur yağıyor, şemsiye al.", "It is raining, take an umbrella."],
+    ["Onlar bahçede oynuyorlar.", "They are playing in the garden."],
+    ["Akşam yemeğini annem yapar.", "My mother cooks dinner."],
+    ["Bugün işe gitmedim.", "I did not go to work today."],
+    ["Sana bir hediye aldım.", "I bought you a gift."],
+    ["O müzik dinlemeyi sever.", "She likes listening to music."],
+    ["Biraz param var.", "I have some money."]
+  ],
+  B1: [
+    ["Eğer yağmur yağmazsa parka gideceğiz.", "If it does not rain, we will go to the park."],
+    ["Bu filmi daha önce izlemiştim.", "I had watched this movie before."],
+    ["Yeni bir iş bulmak istiyorum.", "I want to find a new job."],
+    ["Çocukken çok kitap okurdum.", "I used to read a lot of books when I was a child."],
+    ["Sağlıklı yaşamak için düzenli egzersiz yapmalısın.", "You should exercise regularly to live healthily."],
+    ["Trafik yüzünden toplantıya geç kaldım.", "I was late for the meeting because of the traffic."],
+    ["Bu şehir her yıl daha kalabalık oluyor.", "This city is getting more crowded every year."],
+    ["Onun ne düşündüğünü bilmiyorum.", "I do not know what he thinks."],
+    ["İngilizcemi geliştirmeye çalışıyorum.", "I am trying to improve my English."],
+    ["Tatilde ne yapacağımıza henüz karar vermedik.", "We have not decided yet what we will do on holiday."],
+    ["Daha önce hiç uçağa binmedim.", "I have never flown on a plane before."],
+    ["Bu haberi duyunca çok şaşırdım.", "I was very surprised when I heard this news."],
+    ["Keşke daha fazla zamanım olsaydı.", "I wish I had more time."],
+    ["Sınava çok çalıştığım için geçtim.", "I passed the exam because I studied hard."],
+    ["Bana ne zaman geleceğini söyle.", "Tell me when you will come."],
+    ["Yıllardır bu şirkette çalışıyorum.", "I have been working at this company for years."],
+    ["Film başlamadan önce oraya varmalıyız.", "We must get there before the film starts."],
+    ["O kadar yorgunum ki hemen uyuyacağım.", "I am so tired that I will sleep right away."],
+    ["Bu problemi çözmek kolay değil.", "It is not easy to solve this problem."],
+    ["Arkadaşım bana yalan söylemiş.", "My friend has lied to me."],
+    ["Ne yaparsan yap, dikkatli ol.", "Whatever you do, be careful."],
+    ["Yeni evimize henüz alışamadık.", "We have not got used to our new house yet."],
+    ["Sana katılıyorum.", "I agree with you."],
+    ["Bu konuda bir karar vermeliyiz.", "We must make a decision about this."],
+    ["Onunla konuşmak istemiyorum.", "I do not want to talk to him."],
+    ["Hava kötü olsa bile dışarı çıkacağız.", "We will go out even if the weather is bad."],
+    ["Ödevimi bitirir bitirmez seni ararım.", "I will call you as soon as I finish my homework."],
+    ["Bu, hayatımda gördüğüm en güzel yer.", "This is the most beautiful place I have ever seen."],
+    ["Onun neden gittiğini anlamıyorum.", "I do not understand why he left."],
+    ["Daha çok pratik yapmam gerekiyor.", "I need to practise more."]
+  ],
+  B2: [
+    ["Zamanında gelmiş olsaydın treni kaçırmazdın.", "If you had come on time, you would not have missed the train."],
+    ["Bu konu hakkında ciddi şekilde düşünmemiz gerekiyor.", "We need to think seriously about this issue."],
+    ["Çalışmasına rağmen sınavı geçemedi.", "Although he studied, he could not pass the exam."],
+    ["Projenin zamanında bitirilmesi çok önemli.", "It is very important that the project is finished on time."],
+    ["Ne kadar çok çalışırsan o kadar başarılı olursun.", "The harder you work, the more successful you become."],
+    ["Bu karar birçok insanı olumsuz etkiledi.", "This decision affected many people negatively."],
+    ["Onun bize yalan söylediği ortaya çıktı.", "It turned out that he had lied to us."],
+    ["Teknoloji hayatımızı büyük ölçüde değiştirdi.", "Technology has changed our lives to a great extent."],
+    ["Sorunun çözülmesi beklenenden uzun sürdü.", "Solving the problem took longer than expected."],
+    ["Yeterince dikkatli olsaydık bu hatayı yapmazdık.", "If we had been careful enough, we would not have made this mistake."],
+    ["Yeni yasa gelecek ay yürürlüğe girecek.", "The new law will come into effect next month."],
+    ["Bu kitap birçok dile çevrildi.", "This book has been translated into many languages."],
+    ["Onun başaracağından hiç şüphem yok.", "I have no doubt that he will succeed."],
+    ["Ne söylersen söyle, fikrimi değiştirmeyeceğim.", "No matter what you say, I will not change my mind."],
+    ["Keşke ona gerçeği söyleseydim.", "I wish I had told him the truth."],
+    ["Bu sorun çözülmediği sürece devam edemeyiz.", "We cannot continue unless this problem is solved."],
+    ["Görünüşe göre planımız işe yaramadı.", "It seems that our plan did not work."],
+    ["İşten çıkarılmamak için çok çalışıyor.", "He is working hard so as not to be fired."],
+    ["Bu, dikkate alınması gereken önemli bir konu.", "This is an important matter that needs to be taken into account."],
+    ["Onun yerinde olsaydım farklı davranırdım.", "If I were in his place, I would behave differently."],
+    ["Toplantı, yağmur nedeniyle ertelendi.", "The meeting was postponed because of the rain."],
+    ["Başarısının sırrı sıkı çalışmasıdır.", "The secret of his success is his hard work."],
+    ["Sanılanın aksine, bu iş çok zor.", "Contrary to what is believed, this job is very hard."],
+    ["Onu ikna etmeye çalışmanın bir anlamı yok.", "There is no point in trying to convince him."],
+    ["Bu duruma alışmak zaman alacak.", "It will take time to get used to this situation."],
+    ["Söylediklerin bende derin bir izlenim bıraktı.", "What you said left a deep impression on me."],
+    ["Ekonomi son yıllarda önemli ölçüde büyüdü.", "The economy has grown significantly in recent years."],
+    ["Onun tavsiyesine uymalıydım.", "I should have followed his advice."],
+    ["Bu hata pahalıya mal olabilirdi.", "This mistake could have been costly."],
+    ["Herkes onun haklı olduğunu kabul etti.", "Everyone admitted that he was right."]
+  ],
+  C1: [
+    ["Ekonomik belirsizlik, yatırımcıların güvenini önemli ölçüde sarstı.", "The economic uncertainty significantly shook the confidence of investors."],
+    ["Onun başarısı, yıllar süren özverili çalışmanın bir sonucudur.", "His success is the result of years of dedicated work."],
+    ["Konuşmacı, karmaşık konuyu herkesin anlayabileceği şekilde açıkladı.", "The speaker explained the complex topic in a way that everyone could understand."],
+    ["Hükümetin aldığı önlemler yeterince etkili olmadı.", "The measures taken by the government were not effective enough."],
+    ["İklim değişikliğiyle mücadele küresel bir iş birliği gerektiriyor.", "Fighting climate change requires global cooperation."],
+    ["Söylediklerinin altında yatan gerçek niyeti anlamak zordu.", "It was hard to understand the real intention behind what he said."],
+    ["Bu araştırma, önceki çalışmaların bulgularını doğrulamaktadır.", "This research confirms the findings of previous studies."],
+    ["Sorumluluğu üstlenmek yerine başkalarını suçlamayı tercih etti.", "Instead of taking responsibility, he preferred to blame others."],
+    ["Toplumun beklentileriyle bireysel özgürlükler arasında bir denge kurulmalı.", "A balance must be struck between the expectations of society and individual freedoms."],
+    ["Eleştirilere açık olması, onu daha güçlü bir lider yaptı.", "Being open to criticism made him a stronger leader."],
+    ["Bu politikanın uzun vadeli sonuçları hâlâ tartışılıyor.", "The long-term consequences of this policy are still being debated."],
+    ["Onun argümanı mantıklı görünse de kanıttan yoksundu.", "Although his argument seemed logical, it lacked evidence."],
+    ["Şirket, artan rekabete uyum sağlamak zorunda kaldı.", "The company had to adapt to the increasing competition."],
+    ["Bu keşif, bilim dünyasında büyük yankı uyandırdı.", "This discovery caused a great stir in the scientific world."],
+    ["Kararın ardındaki gerekçeler yeterince açıklanmadı.", "The reasons behind the decision were not sufficiently explained."],
+    ["Sanatçı, eserlerinde toplumsal sorunları ele alıyor.", "The artist addresses social issues in his works."],
+    ["Bu gelişmeler, sektörün geleceğini şekillendirecek.", "These developments will shape the future of the sector."],
+    ["Onun kararlılığı, tüm zorluklara rağmen sarsılmadı.", "His determination remained unshaken despite all the difficulties."],
+    ["Gerçeği görmezden gelmek, sorunu daha da kötüleştirir.", "Ignoring the truth only makes the problem worse."],
+    ["Bu konudaki görüşlerim zamanla önemli ölçüde değişti.", "My views on this subject have changed significantly over time."],
+    ["Basının rolü, demokratik bir toplumda hayati önem taşır.", "The role of the press is of vital importance in a democratic society."],
+    ["Onun katkıları olmadan bu proje başarılamazdı.", "This project could not have been accomplished without his contributions."],
+    ["Değişime direnmek, uzun vadede zararlı olabilir.", "Resisting change can be harmful in the long run."],
+    ["Bu veriler, iddiayı destekleyecek kadar güçlü değil.", "These data are not strong enough to support the claim."],
+    ["Karar vericiler, kamuoyunun tepkisini göz ardı edemez.", "Decision-makers cannot ignore public reaction."],
+    ["Onun yaklaşımı, geleneksel yöntemlerden köklü biçimde farklıydı.", "His approach was radically different from traditional methods."],
+    ["Bu sözleşme, iki ülke arasındaki ilişkileri güçlendiriyor.", "This agreement strengthens the relations between the two countries."],
+    ["Belirsizliğe rağmen, ekip iyimserliğini korudu.", "Despite the uncertainty, the team maintained its optimism."],
+    ["Bu tür hatalardan ders çıkarmak esastır.", "It is essential to learn from such mistakes."],
+    ["Onun sessizliği, her şeyden daha çok şey anlatıyordu.", "His silence spoke more than anything else."]
+  ],
+  C2: [
+    ["Meselenin özü, kısa vadeli çıkarların uzun vadeli sürdürülebilirliğe feda edilmesinde yatıyor.", "The essence of the matter lies in sacrificing long-term sustainability for short-term interests."],
+    ["Her ne kadar iddiaları ikna edici görünse de, kanıtlar onları desteklemekten uzaktı.", "However convincing his claims seemed, the evidence was far from supporting them."],
+    ["Yapay zekânın etik boyutları, teknolojik gelişmelerin gerisinde kalmaktadır.", "The ethical dimensions of artificial intelligence lag behind technological advances."],
+    ["Söz konusu politikanın etkileri ancak yıllar sonra tam olarak anlaşılabilecektir.", "The effects of the policy in question can only be fully understood years later."],
+    ["Bireyin toplumdaki rolü, hem haklar hem de sorumluluklar açısından yeniden tanımlanmalıdır.", "The individual's role in society must be redefined in terms of both rights and responsibilities."],
+    ["Onun üslubundaki incelik, en sert eleştirileri bile zarif bir hale getiriyordu.", "The subtlety in his style made even the harshest criticism graceful."],
+    ["Küreselleşme, kültürel kimlikleri hem zenginleştirmekte hem de tehdit etmektedir.", "Globalization both enriches and threatens cultural identities."],
+    ["Belirsizlik ortamında karar almak, sağlam bir sezgi kadar dikkatli analiz de gerektirir.", "Making decisions in an environment of uncertainty requires careful analysis as much as sound intuition."],
+    ["Tarihin akışını değiştiren, çoğu zaman öngörülemeyen küçük olaylardır.", "It is often unforeseeable small events that change the course of history."],
+    ["Gerçek anlamda özgür olmak, seçimlerinin sonuçlarını üstlenmeyi de içerir.", "Being truly free also involves bearing the consequences of one's choices."],
+    ["Bilginin demokratikleşmesi, hem fırsatları hem de tehlikeleri beraberinde getirdi.", "The democratization of knowledge has brought both opportunities and dangers."],
+    ["Onun düşünceleri, çağının çok ötesindeydi.", "His ideas were far ahead of his time."],
+    ["Ahlaki bir ikilemle karşılaştığında, çıkarları yerine ilkelerini seçti.", "When faced with a moral dilemma, he chose his principles over his interests."],
+    ["Dilin inceliklerine hâkim olmak, ömür boyu süren bir çabadır.", "Mastering the subtleties of a language is a lifelong endeavour."],
+    ["Görünürdeki istikrar, altta yatan derin çatlakları gizliyordu.", "The apparent stability concealed the deep cracks underneath."],
+    ["İnsan doğasının çelişkileri, edebiyatın başlıca konusu olmuştur.", "The contradictions of human nature have been the main subject of literature."],
+    ["Bu teori, uzun süredir kabul gören varsayımları kökten sarsıyor.", "This theory fundamentally undermines long-accepted assumptions."],
+    ["Zafere giden yol, sayısız başarısızlıkla döşenmiştir.", "The road to victory is paved with countless failures."],
+    ["Onun kayıtsızlığı, açık bir düşmanlıktan daha yaralayıcıydı.", "His indifference was more hurtful than open hostility."],
+    ["Eleştirel düşünme, bilgiyi sorgusuzca kabul etmenin panzehiridir.", "Critical thinking is the antidote to accepting information unquestioningly."],
+    ["Sanatın değeri, çoğu zaman ancak sanatçının ölümünden sonra takdir edilir.", "The value of art is often appreciated only after the artist's death."],
+    ["Söylemle eylem arasındaki uçurum giderek büyüyordu.", "The gap between rhetoric and action was steadily widening."],
+    ["Hakikat, nadiren basit ve asla saf değildir.", "The truth is rarely simple and never pure."],
+    ["Güç, onu kullananların karakterini acımasızca ortaya çıkarır.", "Power ruthlessly reveals the character of those who wield it."],
+    ["Belleğin seçiciliği, geçmişi olduğundan farklı hatırlamamıza yol açar.", "The selectivity of memory leads us to remember the past differently from how it was."],
+    ["Onun kararı, hem cesaret hem de umutsuzluğun bir karışımıydı.", "His decision was a mixture of both courage and desperation."],
+    ["İlerleme, çoğu zaman rahatlığın feda edilmesini gerektirir.", "Progress often requires the sacrifice of comfort."],
+    ["Bu sözcüklerin ardında ustaca gizlenmiş bir tehdit vardı.", "Behind these words lay a skilfully concealed threat."],
+    ["Özgürlük, sorumlulukla dengelenmediğinde kaosa dönüşür.", "Freedom turns into chaos when it is not balanced by responsibility."],
+    ["En derin gerçekler, çoğu zaman en sade sözcüklerle ifade edilir.", "The deepest truths are often expressed in the simplest words."]
+  ]
+};
+
+const LEVELS = Object.keys(DATA);
+let level = "A1";
+let idx = 0;
+let hintN = 0;            // kaç ipucu kelimesi açıldı
+let pool = [];           // karışık sıra
+let stats = { solved:0, sumPct:0, hints:0 };
+
+/* ---------- yardımcılar ---------- */
+function tokenize(s){
+  return s.toLowerCase()
+          .replace(/[.,!?;:"'’“”\-–()]/g," ")
+          .split(/\s+/).filter(Boolean);
+}
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function escapeHtml(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+/* ---------- telaffuz (Web Speech API) ---------- */
+let enVoice = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  enVoice = vs.find(v=>/en-US/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null;
+}
+if("speechSynthesis" in window){
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+function speak(text){
+  if(!("speechSynthesis" in window)){ alert("Tarayıcın sesli okumayı desteklemiyor."); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  if(enVoice) u.voice = enVoice;
+  u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- seviye butonları ---------- */
+const levelsEl = document.getElementById("levels");
+LEVELS.forEach(l=>{
+  const b=document.createElement("button");
+  b.className="lvl"+(l===level?" active":"");
+  b.textContent=l; b.dataset.l=l;
+  b.onclick=()=>{ setLevel(l); };
+  levelsEl.appendChild(b);
+});
+
+function setLevel(l){
+  level=l; idx=0;
+  pool = shuffle([...Array(DATA[l].length).keys()]);
+  document.querySelectorAll(".lvl").forEach(x=>x.classList.toggle("active",x.dataset.l===l));
+  loadSentence();
+}
+
+/* ---------- cümle yükle ---------- */
+const trEl=document.getElementById("trSentence");
+const inputEl=document.getElementById("input");
+const badgeEl=document.getElementById("badge");
+const counterEl=document.getElementById("counter");
+const resultEl=document.getElementById("result");
+const hintBox=document.getElementById("hintBox");
+const hintWords=document.getElementById("hintWords");
+const hintCountEl=document.getElementById("hintCount");
+
+function current(){ return DATA[level][pool[idx]]; }
+
+function loadSentence(){
+  hintN=0;
+  const [tr] = current();
+  trEl.textContent=tr;
+  inputEl.value="";
+  badgeEl.textContent=level;
+  counterEl.textContent=(idx+1)+" / "+DATA[level].length;
+  resultEl.classList.remove("show");
+  hintBox.classList.remove("show");
+  inputEl.focus();
+}
+
+/* ---------- ipucu ---------- */
+document.getElementById("btnHint").onclick=()=>{
+  const answer=current()[1];
+  const words=answer.split(/\s+/);
+  if(hintN < words.length){
+    hintN++;
+    stats.hints++; renderStats();
+  }
+  const shown=words.slice(0,hintN).join(" ");
+  const restCount=words.length-hintN;
+  hintWords.innerHTML = '<span class="shown">'+escapeHtml(shown)+'</span> '+
+    (restCount>0 ? '<span class="rest">'+'▢ '.repeat(restCount).trim()+'</span>' : '');
+  hintCountEl.textContent="("+hintN+"/"+words.length+" kelime)";
+  hintBox.classList.add("show");
+};
+
+/* açılan ipucu kelimelerini seslendir */
+document.getElementById("btnSpeakHint").onclick=(e)=>{
+  e.stopPropagation();
+  const words=current()[1].split(/\s+/);
+  const shown=words.slice(0,Math.max(1,hintN)).join(" ");
+  speak(shown);
+};
+
+/* ---------- kontrol ---------- */
+document.getElementById("btnCheck").onclick=check;
+inputEl.addEventListener("keydown",e=>{
+  if(e.key==="Enter" && (e.ctrlKey||e.metaKey)){ check(); }
+});
+
+function check(){
+  const answer=current()[1];
+  const ans=tokenize(answer);
+  const usr=tokenize(inputEl.value);
+
+  // sıra bağımsız kelime eşleştirme
+  const pool2=[...ans];
+  let matched=0;
+  usr.forEach(w=>{
+    const k=pool2.indexOf(w);
+    if(k>-1){ matched++; pool2.splice(k,1); }
+  });
+  let pct = ans.length ? Math.round(matched/ans.length*100) : 0;
+  // fazladan kelime cezası (hafif)
+  const extra = Math.max(0, usr.length - matched);
+  pct = Math.max(0, pct - Math.min(20, extra*3));
+
+  // renkli kullanıcı çıktısı
+  const pool3=[...ans];
+  const colored = usr.map(w=>{
+    const k=pool3.indexOf(w);
+    if(k>-1){pool3.splice(k,1);return '<span class="w-ok">'+escapeHtml(w)+'</span>';}
+    return '<span class="w-miss">'+escapeHtml(w)+'</span>';
+  }).join(" ") || '<i>(boş)</i>';
+
+  showResult(pct, answer, colored);
+
+  // istatistik
+  stats.solved++; stats.sumPct+=pct; renderStats();
+}
+
+const ringFg=document.getElementById("ringFg");
+const pctEl=document.getElementById("pct");
+const scoreMsg=document.getElementById("scoreMsg");
+const answerText=document.getElementById("answerText");
+const yourText=document.getElementById("yourText");
+const CIRC=2*Math.PI*31;
+
+function showResult(pct, answer, colored){
+  resultEl.classList.add("show");
+  answerText.textContent=answer;
+  yourText.innerHTML='<b>Senin çevirin:</b> '+colored;
+  pctEl.textContent=pct+"%";
+  ringFg.setAttribute("stroke-dasharray",CIRC);
+  ringFg.setAttribute("stroke-dashoffset", CIRC*(1-pct/100));
+  let col,msg;
+  if(pct>=90){col="#22c55e";msg="Mükemmel! 🎉";}
+  else if(pct>=70){col="#84cc16";msg="Çok iyi! 👏";}
+  else if(pct>=45){col="#eab308";msg="Fena değil, biraz daha 💪";}
+  else{col="#ef4444";msg="Cevaba bir göz at 👀";}
+  ringFg.setAttribute("stroke",col);
+  pctEl.style.color=col;
+  scoreMsg.innerHTML=msg+"<small>Doğru kelime oranına göre</small>";
+}
+
+/* doğru cevabın telaffuzu */
+document.getElementById("btnSpeakAns").onclick=()=>{ speak(current()[1]); };
+
+/* ---------- sonraki ---------- */
+document.getElementById("btnNext").onclick=()=>{
+  idx++;
+  if(idx>=DATA[level].length){ idx=0; pool=shuffle(pool); }
+  loadSentence();
+};
+
+/* ---------- istatistik ---------- */
+function renderStats(){
+  document.getElementById("stSolved").textContent=stats.solved;
+  document.getElementById("stAvg").textContent=(stats.solved?Math.round(stats.sumPct/stats.solved):0)+"%";
+  document.getElementById("stHints").textContent=stats.hints;
+}
+
+/* ---------- başlat ---------- */
+setLevel("A1");
+</script>
+</body>
+</html>
