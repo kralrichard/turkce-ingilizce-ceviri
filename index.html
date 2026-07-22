@@ -111,6 +111,11 @@
   }
   .speak:hover{border-color:var(--accent2);color:#fff}
   .speak.sm{padding:3px 8px;font-size:.72rem}
+  a.speak{text-decoration:none}
+  .speak.film{color:#ff9db1;border-color:#5b2333;background:#1a0e14}
+  .speak.film:hover{border-color:#ff5c7a;color:#fff}
+  .reallinks{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .reallinks-label{font-size:.72rem;color:var(--muted);width:100%;margin-bottom:-4px}
   .tr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 
   .stats{display:flex;gap:10px;margin-top:16px;font-size:.8rem;color:var(--muted);justify-content:center;flex-wrap:wrap}
@@ -173,9 +178,14 @@
       <div class="answer">
         <div class="ahead">
           <div class="alabel">Doğru cevap</div>
-          <button class="speak" id="btnSpeakAns">🔊 Telaffuzu dinle</button>
+          <button class="speak sm" id="btnSpeakAns">🔊 Sesli oku</button>
         </div>
         <div class="atext" id="answerText"></div>
+        <div class="reallinks">
+          <div class="reallinks-label">Bu cümleyi gerçek film & dizilerde izle 🎬</div>
+          <a class="speak film" id="btnPlay" target="_blank" rel="noopener">🎬 Filmde izle</a>
+          <a class="speak" id="btnYou" target="_blank" rel="noopener">🔊 Gerçek telaffuz</a>
+        </div>
         <div class="yourtext" id="yourText"></div>
       </div>
     </div>
@@ -264,6 +274,10 @@ function speak(text){
   u.rate = 0.95;
   speechSynthesis.speak(u);
 }
+
+/* ---------- gerçek film/dizi telaffuz linkleri ---------- */
+function playphraseUrl(phrase){ return "https://www.playphrase.me/#/search?q=" + encodeURIComponent(phrase); }
+function youglishUrl(phrase){ return "https://youglish.com/pronounce/" + encodeURIComponent(phrase) + "/english"; }
 
 /* ---------- DOM referansları ---------- */
 const levelsEl = document.getElementById("levels");
@@ -369,9 +383,14 @@ const answerText=document.getElementById("answerText");
 const yourText=document.getElementById("yourText");
 const CIRC=2*Math.PI*31;
 
+const btnPlay=document.getElementById("btnPlay");
+const btnYou=document.getElementById("btnYou");
+
 function showResult(pct, answer, colored){
   resultEl.classList.add("show");
   answerText.textContent=answer;
+  btnPlay.href=playphraseUrl(answer);
+  btnYou.href=youglishUrl(answer);
   yourText.innerHTML='<b>Senin çevirin:</b> '+colored;
   pctEl.textContent=pct+"%";
   ringFg.setAttribute("stroke-dasharray",CIRC);
