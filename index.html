@@ -35,6 +35,7 @@
   }
   .lvl:hover{border-color:var(--accent2);color:var(--text)}
   .lvl.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .lvl small{opacity:.7;font-weight:600}
 
   .card{
     background:var(--card);border:1px solid var(--line);
@@ -114,7 +115,9 @@
 
   .stats{display:flex;gap:10px;margin-top:16px;font-size:.8rem;color:var(--muted);justify-content:center;flex-wrap:wrap}
   .stats b{color:var(--text)}
-  footer{text-align:center;color:var(--muted);font-size:.75rem;margin-top:22px;line-height:1.5}
+  footer{text-align:center;color:var(--muted);font-size:.75rem;margin-top:22px;line-height:1.6}
+  footer a{color:var(--accent2)}
+  #loading{text-align:center;color:var(--muted);padding:20px;font-size:.9rem}
 </style>
 </head>
 <body>
@@ -124,9 +127,11 @@
     <p>Cümleyi çevir, doğruluğunu gör, takılırsan ipucu al, telaffuzu dinle</p>
   </header>
 
-  <div class="levels" id="levels"></div>
+  <div id="loading">Cümleler yükleniyor… ⏳</div>
 
-  <div class="card">
+  <div class="levels" id="levels" style="display:none"></div>
+
+  <div class="card" id="card" style="display:none">
     <div class="topbar">
       <span class="badge" id="badge">A1</span>
       <span class="counter" id="counter">1 / 1</span>
@@ -176,7 +181,7 @@
     </div>
   </div>
 
-  <div class="stats">
+  <div class="stats" id="stats" style="display:none">
     <div>Çözülen: <b id="stSolved">0</b></div>
     <div>Ortalama: <b id="stAvg">0%</b></div>
     <div>Kullanılan ipucu: <b id="stHints">0</b></div>
@@ -184,212 +189,48 @@
 
   <footer>
     Doğruluk, cevaptaki kelimelerle eşleşmeye göre hesaplanır. Farklı ama doğru çeviriler de olabilir.<br>
-    🔊 Telaffuz için tarayıcının sesi açık olmalı (Chrome/Edge önerilir).
+    🔊 Telaffuz için tarayıcının sesi açık olmalı (Chrome/Edge önerilir).<br>
+    Cümle kaynağı: <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR) · <span id="totalCount">—</span> cümle
   </footer>
 </div>
 
+<!-- Cümle havuzu: yeni cümle eklemek için cumleler.js dosyasına satır ekle -->
+<script src="cumleler.js"></script>
 <script>
-/* ---------- Cümle havuzu (seviye bazlı, 30'ar cümle) ---------- */
-const DATA = {
-  A1: [
-    ["Ben bir öğrenciyim.", "I am a student."],
-    ["Bu benim evim.", "This is my house."],
-    ["O su içiyor.", "She is drinking water."],
-    ["Kedim çok küçük.", "My cat is very small."],
-    ["Bugün hava güzel.", "The weather is nice today."],
-    ["Ben okula giderim.", "I go to school."],
-    ["Adım Ali.", "My name is Ali."],
-    ["Biz mutluyuz.", "We are happy."],
-    ["Sen çok iyisin.", "You are very good."],
-    ["Bu bir kitap.", "This is a book."],
-    ["O bir doktor.", "He is a doctor."],
-    ["Bir köpeğim var.", "I have a dog."],
-    ["Süt severim.", "I like milk."],
-    ["Onlar arkadaş.", "They are friends."],
-    ["Kapı açık.", "The door is open."],
-    ["Annem mutfakta.", "My mother is in the kitchen."],
-    ["Ben yorgunum.", "I am tired."],
-    ["Bu araba kırmızı.", "This car is red."],
-    ["Saat üç.", "It is three o clock."],
-    ["Ben elma yerim.", "I eat apples."],
-    ["O top oynuyor.", "He is playing ball."],
-    ["Biz evdeyiz.", "We are at home."],
-    ["Bu senin kalemin.", "This is your pen."],
-    ["Babam çalışıyor.", "My father is working."],
-    ["Ben on yaşındayım.", "I am ten years old."],
-    ["Çiçekler güzel.", "The flowers are beautiful."],
-    ["O uyuyor.", "She is sleeping."],
-    ["Bugün pazartesi.", "Today is Monday."],
-    ["Sınıfta bir öğretmen var.", "There is a teacher in the class."],
-    ["Ben Türküm.", "I am Turkish."]
-  ],
-  A2: [
-    ["Her sabah kahvaltı yaparım.", "I have breakfast every morning."],
-    ["Dün sinemaya gittik.", "We went to the cinema yesterday."],
-    ["O İngilizce konuşabilir.", "She can speak English."],
-    ["Yarın arkadaşımı ziyaret edeceğim.", "I will visit my friend tomorrow."],
-    ["Hava soğuk olduğu için ceket giydim.", "I wore a jacket because the weather was cold."],
-    ["Ben genellikle çay içerim.", "I usually drink tea."],
-    ["Otobüs on dakika sonra geliyor.", "The bus is coming in ten minutes."],
-    ["O şimdi ödevini yapıyor.", "He is doing his homework now."],
-    ["Bu elbise senin için çok güzel.", "This dress is very nice for you."],
-    ["Ailem köyde yaşıyor.", "My family lives in the village."],
-    ["Geçen yaz İstanbul'a gittim.", "I went to Istanbul last summer."],
-    ["Yüzme bilmiyorum.", "I cannot swim."],
-    ["Bana yardım eder misin?", "Can you help me?"],
-    ["O her gün futbol oynar.", "He plays football every day."],
-    ["Markete gitmem gerekiyor.", "I need to go to the market."],
-    ["Kız kardeşim benden büyük.", "My sister is older than me."],
-    ["Sabah erken kalktım.", "I got up early in the morning."],
-    ["Ne yemek istiyorsun?", "What do you want to eat?"],
-    ["Hafta sonu ne yaptın?", "What did you do at the weekend?"],
-    ["Yeni bir telefon aldım.", "I bought a new phone."],
-    ["Onu tanımıyorum.", "I do not know him."],
-    ["Bu kitabı okumak istiyorum.", "I want to read this book."],
-    ["Çok meşgulüm.", "I am very busy."],
-    ["Yağmur yağıyor, şemsiye al.", "It is raining, take an umbrella."],
-    ["Onlar bahçede oynuyorlar.", "They are playing in the garden."],
-    ["Akşam yemeğini annem yapar.", "My mother cooks dinner."],
-    ["Bugün işe gitmedim.", "I did not go to work today."],
-    ["Sana bir hediye aldım.", "I bought you a gift."],
-    ["O müzik dinlemeyi sever.", "She likes listening to music."],
-    ["Biraz param var.", "I have some money."]
-  ],
-  B1: [
-    ["Eğer yağmur yağmazsa parka gideceğiz.", "If it does not rain, we will go to the park."],
-    ["Bu filmi daha önce izlemiştim.", "I had watched this movie before."],
-    ["Yeni bir iş bulmak istiyorum.", "I want to find a new job."],
-    ["Çocukken çok kitap okurdum.", "I used to read a lot of books when I was a child."],
-    ["Sağlıklı yaşamak için düzenli egzersiz yapmalısın.", "You should exercise regularly to live healthily."],
-    ["Trafik yüzünden toplantıya geç kaldım.", "I was late for the meeting because of the traffic."],
-    ["Bu şehir her yıl daha kalabalık oluyor.", "This city is getting more crowded every year."],
-    ["Onun ne düşündüğünü bilmiyorum.", "I do not know what he thinks."],
-    ["İngilizcemi geliştirmeye çalışıyorum.", "I am trying to improve my English."],
-    ["Tatilde ne yapacağımıza henüz karar vermedik.", "We have not decided yet what we will do on holiday."],
-    ["Daha önce hiç uçağa binmedim.", "I have never flown on a plane before."],
-    ["Bu haberi duyunca çok şaşırdım.", "I was very surprised when I heard this news."],
-    ["Keşke daha fazla zamanım olsaydı.", "I wish I had more time."],
-    ["Sınava çok çalıştığım için geçtim.", "I passed the exam because I studied hard."],
-    ["Bana ne zaman geleceğini söyle.", "Tell me when you will come."],
-    ["Yıllardır bu şirkette çalışıyorum.", "I have been working at this company for years."],
-    ["Film başlamadan önce oraya varmalıyız.", "We must get there before the film starts."],
-    ["O kadar yorgunum ki hemen uyuyacağım.", "I am so tired that I will sleep right away."],
-    ["Bu problemi çözmek kolay değil.", "It is not easy to solve this problem."],
-    ["Arkadaşım bana yalan söylemiş.", "My friend has lied to me."],
-    ["Ne yaparsan yap, dikkatli ol.", "Whatever you do, be careful."],
-    ["Yeni evimize henüz alışamadık.", "We have not got used to our new house yet."],
-    ["Sana katılıyorum.", "I agree with you."],
-    ["Bu konuda bir karar vermeliyiz.", "We must make a decision about this."],
-    ["Onunla konuşmak istemiyorum.", "I do not want to talk to him."],
-    ["Hava kötü olsa bile dışarı çıkacağız.", "We will go out even if the weather is bad."],
-    ["Ödevimi bitirir bitirmez seni ararım.", "I will call you as soon as I finish my homework."],
-    ["Bu, hayatımda gördüğüm en güzel yer.", "This is the most beautiful place I have ever seen."],
-    ["Onun neden gittiğini anlamıyorum.", "I do not understand why he left."],
-    ["Daha çok pratik yapmam gerekiyor.", "I need to practise more."]
-  ],
-  B2: [
-    ["Zamanında gelmiş olsaydın treni kaçırmazdın.", "If you had come on time, you would not have missed the train."],
-    ["Bu konu hakkında ciddi şekilde düşünmemiz gerekiyor.", "We need to think seriously about this issue."],
-    ["Çalışmasına rağmen sınavı geçemedi.", "Although he studied, he could not pass the exam."],
-    ["Projenin zamanında bitirilmesi çok önemli.", "It is very important that the project is finished on time."],
-    ["Ne kadar çok çalışırsan o kadar başarılı olursun.", "The harder you work, the more successful you become."],
-    ["Bu karar birçok insanı olumsuz etkiledi.", "This decision affected many people negatively."],
-    ["Onun bize yalan söylediği ortaya çıktı.", "It turned out that he had lied to us."],
-    ["Teknoloji hayatımızı büyük ölçüde değiştirdi.", "Technology has changed our lives to a great extent."],
-    ["Sorunun çözülmesi beklenenden uzun sürdü.", "Solving the problem took longer than expected."],
-    ["Yeterince dikkatli olsaydık bu hatayı yapmazdık.", "If we had been careful enough, we would not have made this mistake."],
-    ["Yeni yasa gelecek ay yürürlüğe girecek.", "The new law will come into effect next month."],
-    ["Bu kitap birçok dile çevrildi.", "This book has been translated into many languages."],
-    ["Onun başaracağından hiç şüphem yok.", "I have no doubt that he will succeed."],
-    ["Ne söylersen söyle, fikrimi değiştirmeyeceğim.", "No matter what you say, I will not change my mind."],
-    ["Keşke ona gerçeği söyleseydim.", "I wish I had told him the truth."],
-    ["Bu sorun çözülmediği sürece devam edemeyiz.", "We cannot continue unless this problem is solved."],
-    ["Görünüşe göre planımız işe yaramadı.", "It seems that our plan did not work."],
-    ["İşten çıkarılmamak için çok çalışıyor.", "He is working hard so as not to be fired."],
-    ["Bu, dikkate alınması gereken önemli bir konu.", "This is an important matter that needs to be taken into account."],
-    ["Onun yerinde olsaydım farklı davranırdım.", "If I were in his place, I would behave differently."],
-    ["Toplantı, yağmur nedeniyle ertelendi.", "The meeting was postponed because of the rain."],
-    ["Başarısının sırrı sıkı çalışmasıdır.", "The secret of his success is his hard work."],
-    ["Sanılanın aksine, bu iş çok zor.", "Contrary to what is believed, this job is very hard."],
-    ["Onu ikna etmeye çalışmanın bir anlamı yok.", "There is no point in trying to convince him."],
-    ["Bu duruma alışmak zaman alacak.", "It will take time to get used to this situation."],
-    ["Söylediklerin bende derin bir izlenim bıraktı.", "What you said left a deep impression on me."],
-    ["Ekonomi son yıllarda önemli ölçüde büyüdü.", "The economy has grown significantly in recent years."],
-    ["Onun tavsiyesine uymalıydım.", "I should have followed his advice."],
-    ["Bu hata pahalıya mal olabilirdi.", "This mistake could have been costly."],
-    ["Herkes onun haklı olduğunu kabul etti.", "Everyone admitted that he was right."]
-  ],
-  C1: [
-    ["Ekonomik belirsizlik, yatırımcıların güvenini önemli ölçüde sarstı.", "The economic uncertainty significantly shook the confidence of investors."],
-    ["Onun başarısı, yıllar süren özverili çalışmanın bir sonucudur.", "His success is the result of years of dedicated work."],
-    ["Konuşmacı, karmaşık konuyu herkesin anlayabileceği şekilde açıkladı.", "The speaker explained the complex topic in a way that everyone could understand."],
-    ["Hükümetin aldığı önlemler yeterince etkili olmadı.", "The measures taken by the government were not effective enough."],
-    ["İklim değişikliğiyle mücadele küresel bir iş birliği gerektiriyor.", "Fighting climate change requires global cooperation."],
-    ["Söylediklerinin altında yatan gerçek niyeti anlamak zordu.", "It was hard to understand the real intention behind what he said."],
-    ["Bu araştırma, önceki çalışmaların bulgularını doğrulamaktadır.", "This research confirms the findings of previous studies."],
-    ["Sorumluluğu üstlenmek yerine başkalarını suçlamayı tercih etti.", "Instead of taking responsibility, he preferred to blame others."],
-    ["Toplumun beklentileriyle bireysel özgürlükler arasında bir denge kurulmalı.", "A balance must be struck between the expectations of society and individual freedoms."],
-    ["Eleştirilere açık olması, onu daha güçlü bir lider yaptı.", "Being open to criticism made him a stronger leader."],
-    ["Bu politikanın uzun vadeli sonuçları hâlâ tartışılıyor.", "The long-term consequences of this policy are still being debated."],
-    ["Onun argümanı mantıklı görünse de kanıttan yoksundu.", "Although his argument seemed logical, it lacked evidence."],
-    ["Şirket, artan rekabete uyum sağlamak zorunda kaldı.", "The company had to adapt to the increasing competition."],
-    ["Bu keşif, bilim dünyasında büyük yankı uyandırdı.", "This discovery caused a great stir in the scientific world."],
-    ["Kararın ardındaki gerekçeler yeterince açıklanmadı.", "The reasons behind the decision were not sufficiently explained."],
-    ["Sanatçı, eserlerinde toplumsal sorunları ele alıyor.", "The artist addresses social issues in his works."],
-    ["Bu gelişmeler, sektörün geleceğini şekillendirecek.", "These developments will shape the future of the sector."],
-    ["Onun kararlılığı, tüm zorluklara rağmen sarsılmadı.", "His determination remained unshaken despite all the difficulties."],
-    ["Gerçeği görmezden gelmek, sorunu daha da kötüleştirir.", "Ignoring the truth only makes the problem worse."],
-    ["Bu konudaki görüşlerim zamanla önemli ölçüde değişti.", "My views on this subject have changed significantly over time."],
-    ["Basının rolü, demokratik bir toplumda hayati önem taşır.", "The role of the press is of vital importance in a democratic society."],
-    ["Onun katkıları olmadan bu proje başarılamazdı.", "This project could not have been accomplished without his contributions."],
-    ["Değişime direnmek, uzun vadede zararlı olabilir.", "Resisting change can be harmful in the long run."],
-    ["Bu veriler, iddiayı destekleyecek kadar güçlü değil.", "These data are not strong enough to support the claim."],
-    ["Karar vericiler, kamuoyunun tepkisini göz ardı edemez.", "Decision-makers cannot ignore public reaction."],
-    ["Onun yaklaşımı, geleneksel yöntemlerden köklü biçimde farklıydı.", "His approach was radically different from traditional methods."],
-    ["Bu sözleşme, iki ülke arasındaki ilişkileri güçlendiriyor.", "This agreement strengthens the relations between the two countries."],
-    ["Belirsizliğe rağmen, ekip iyimserliğini korudu.", "Despite the uncertainty, the team maintained its optimism."],
-    ["Bu tür hatalardan ders çıkarmak esastır.", "It is essential to learn from such mistakes."],
-    ["Onun sessizliği, her şeyden daha çok şey anlatıyordu.", "His silence spoke more than anything else."]
-  ],
-  C2: [
-    ["Meselenin özü, kısa vadeli çıkarların uzun vadeli sürdürülebilirliğe feda edilmesinde yatıyor.", "The essence of the matter lies in sacrificing long-term sustainability for short-term interests."],
-    ["Her ne kadar iddiaları ikna edici görünse de, kanıtlar onları desteklemekten uzaktı.", "However convincing his claims seemed, the evidence was far from supporting them."],
-    ["Yapay zekânın etik boyutları, teknolojik gelişmelerin gerisinde kalmaktadır.", "The ethical dimensions of artificial intelligence lag behind technological advances."],
-    ["Söz konusu politikanın etkileri ancak yıllar sonra tam olarak anlaşılabilecektir.", "The effects of the policy in question can only be fully understood years later."],
-    ["Bireyin toplumdaki rolü, hem haklar hem de sorumluluklar açısından yeniden tanımlanmalıdır.", "The individual's role in society must be redefined in terms of both rights and responsibilities."],
-    ["Onun üslubundaki incelik, en sert eleştirileri bile zarif bir hale getiriyordu.", "The subtlety in his style made even the harshest criticism graceful."],
-    ["Küreselleşme, kültürel kimlikleri hem zenginleştirmekte hem de tehdit etmektedir.", "Globalization both enriches and threatens cultural identities."],
-    ["Belirsizlik ortamında karar almak, sağlam bir sezgi kadar dikkatli analiz de gerektirir.", "Making decisions in an environment of uncertainty requires careful analysis as much as sound intuition."],
-    ["Tarihin akışını değiştiren, çoğu zaman öngörülemeyen küçük olaylardır.", "It is often unforeseeable small events that change the course of history."],
-    ["Gerçek anlamda özgür olmak, seçimlerinin sonuçlarını üstlenmeyi de içerir.", "Being truly free also involves bearing the consequences of one's choices."],
-    ["Bilginin demokratikleşmesi, hem fırsatları hem de tehlikeleri beraberinde getirdi.", "The democratization of knowledge has brought both opportunities and dangers."],
-    ["Onun düşünceleri, çağının çok ötesindeydi.", "His ideas were far ahead of his time."],
-    ["Ahlaki bir ikilemle karşılaştığında, çıkarları yerine ilkelerini seçti.", "When faced with a moral dilemma, he chose his principles over his interests."],
-    ["Dilin inceliklerine hâkim olmak, ömür boyu süren bir çabadır.", "Mastering the subtleties of a language is a lifelong endeavour."],
-    ["Görünürdeki istikrar, altta yatan derin çatlakları gizliyordu.", "The apparent stability concealed the deep cracks underneath."],
-    ["İnsan doğasının çelişkileri, edebiyatın başlıca konusu olmuştur.", "The contradictions of human nature have been the main subject of literature."],
-    ["Bu teori, uzun süredir kabul gören varsayımları kökten sarsıyor.", "This theory fundamentally undermines long-accepted assumptions."],
-    ["Zafere giden yol, sayısız başarısızlıkla döşenmiştir.", "The road to victory is paved with countless failures."],
-    ["Onun kayıtsızlığı, açık bir düşmanlıktan daha yaralayıcıydı.", "His indifference was more hurtful than open hostility."],
-    ["Eleştirel düşünme, bilgiyi sorgusuzca kabul etmenin panzehiridir.", "Critical thinking is the antidote to accepting information unquestioningly."],
-    ["Sanatın değeri, çoğu zaman ancak sanatçının ölümünden sonra takdir edilir.", "The value of art is often appreciated only after the artist's death."],
-    ["Söylemle eylem arasındaki uçurum giderek büyüyordu.", "The gap between rhetoric and action was steadily widening."],
-    ["Hakikat, nadiren basit ve asla saf değildir.", "The truth is rarely simple and never pure."],
-    ["Güç, onu kullananların karakterini acımasızca ortaya çıkarır.", "Power ruthlessly reveals the character of those who wield it."],
-    ["Belleğin seçiciliği, geçmişi olduğundan farklı hatırlamamıza yol açar.", "The selectivity of memory leads us to remember the past differently from how it was."],
-    ["Onun kararı, hem cesaret hem de umutsuzluğun bir karışımıydı.", "His decision was a mixture of both courage and desperation."],
-    ["İlerleme, çoğu zaman rahatlığın feda edilmesini gerektirir.", "Progress often requires the sacrifice of comfort."],
-    ["Bu sözcüklerin ardında ustaca gizlenmiş bir tehdit vardı.", "Behind these words lay a skilfully concealed threat."],
-    ["Özgürlük, sorumlulukla dengelenmediğinde kaosa dönüşür.", "Freedom turns into chaos when it is not balanced by responsibility."],
-    ["En derin gerçekler, çoğu zaman en sade sözcüklerle ifade edilir.", "The deepest truths are often expressed in the simplest words."]
-  ]
-};
+/* ---------- veriyi ayrıştır + otomatik seviyele ---------- */
+function levelOf(en){
+  const n = en.trim().split(/\s+/).filter(Boolean).length;
+  if(n<=3) return "A1";
+  if(n<=5) return "A2";
+  if(n<=7) return "B1";
+  if(n<=10) return "B2";
+  if(n<=14) return "C1";
+  return "C2";
+}
 
-const LEVELS = Object.keys(DATA);
+const LEVELS = ["A1","A2","B1","B2","C1","C2"];
+const DATA = {A1:[],A2:[],B1:[],B2:[],C1:[],C2:[]};
+let TOTAL = 0;
+
+(function buildData(){
+  const raw = (window.SENTENCES_RAW || "").split("\n");
+  for(const line of raw){
+    const s = line.trim();
+    if(!s) continue;
+    const i = s.indexOf("|");
+    if(i<0) continue;
+    const tr = s.slice(0,i).trim();
+    const en = s.slice(i+1).trim();
+    if(!tr || !en) continue;
+    DATA[levelOf(en)].push([tr,en]);
+    TOTAL++;
+  }
+})();
+
 let level = "A1";
 let idx = 0;
-let hintN = 0;            // kaç ipucu kelimesi açıldı
-let pool = [];           // karışık sıra
+let hintN = 0;
+let pool = [];
 let stats = { solved:0, sumPct:0, hints:0 };
 
 /* ---------- yardımcılar ---------- */
@@ -424,12 +265,23 @@ function speak(text){
   speechSynthesis.speak(u);
 }
 
-/* ---------- seviye butonları ---------- */
+/* ---------- DOM referansları ---------- */
 const levelsEl = document.getElementById("levels");
+const trEl=document.getElementById("trSentence");
+const inputEl=document.getElementById("input");
+const badgeEl=document.getElementById("badge");
+const counterEl=document.getElementById("counter");
+const resultEl=document.getElementById("result");
+const hintBox=document.getElementById("hintBox");
+const hintWords=document.getElementById("hintWords");
+const hintCountEl=document.getElementById("hintCount");
+
+/* ---------- seviye butonları ---------- */
 LEVELS.forEach(l=>{
   const b=document.createElement("button");
   b.className="lvl"+(l===level?" active":"");
-  b.textContent=l; b.dataset.l=l;
+  b.innerHTML=l+" <small>("+DATA[l].length+")</small>";
+  b.dataset.l=l;
   b.onclick=()=>{ setLevel(l); };
   levelsEl.appendChild(b);
 });
@@ -440,16 +292,6 @@ function setLevel(l){
   document.querySelectorAll(".lvl").forEach(x=>x.classList.toggle("active",x.dataset.l===l));
   loadSentence();
 }
-
-/* ---------- cümle yükle ---------- */
-const trEl=document.getElementById("trSentence");
-const inputEl=document.getElementById("input");
-const badgeEl=document.getElementById("badge");
-const counterEl=document.getElementById("counter");
-const resultEl=document.getElementById("result");
-const hintBox=document.getElementById("hintBox");
-const hintWords=document.getElementById("hintWords");
-const hintCountEl=document.getElementById("hintCount");
 
 function current(){ return DATA[level][pool[idx]]; }
 
@@ -481,7 +323,6 @@ document.getElementById("btnHint").onclick=()=>{
   hintBox.classList.add("show");
 };
 
-/* açılan ipucu kelimelerini seslendir */
 document.getElementById("btnSpeakHint").onclick=(e)=>{
   e.stopPropagation();
   const words=current()[1].split(/\s+/);
@@ -500,7 +341,6 @@ function check(){
   const ans=tokenize(answer);
   const usr=tokenize(inputEl.value);
 
-  // sıra bağımsız kelime eşleştirme
   const pool2=[...ans];
   let matched=0;
   usr.forEach(w=>{
@@ -508,11 +348,9 @@ function check(){
     if(k>-1){ matched++; pool2.splice(k,1); }
   });
   let pct = ans.length ? Math.round(matched/ans.length*100) : 0;
-  // fazladan kelime cezası (hafif)
   const extra = Math.max(0, usr.length - matched);
   pct = Math.max(0, pct - Math.min(20, extra*3));
 
-  // renkli kullanıcı çıktısı
   const pool3=[...ans];
   const colored = usr.map(w=>{
     const k=pool3.indexOf(w);
@@ -521,8 +359,6 @@ function check(){
   }).join(" ") || '<i>(boş)</i>';
 
   showResult(pct, answer, colored);
-
-  // istatistik
   stats.solved++; stats.sumPct+=pct; renderStats();
 }
 
@@ -550,7 +386,6 @@ function showResult(pct, answer, colored){
   scoreMsg.innerHTML=msg+"<small>Doğru kelime oranına göre</small>";
 }
 
-/* doğru cevabın telaffuzu */
 document.getElementById("btnSpeakAns").onclick=()=>{ speak(current()[1]); };
 
 /* ---------- sonraki ---------- */
@@ -568,7 +403,19 @@ function renderStats(){
 }
 
 /* ---------- başlat ---------- */
-setLevel("A1");
+function init(){
+  if(TOTAL===0){
+    document.getElementById("loading").textContent="Cümleler yüklenemedi. cumleler.js dosyasını kontrol et.";
+    return;
+  }
+  document.getElementById("loading").style.display="none";
+  document.getElementById("levels").style.display="flex";
+  document.getElementById("card").style.display="block";
+  document.getElementById("stats").style.display="flex";
+  document.getElementById("totalCount").textContent = TOTAL.toLocaleString("tr-TR");
+  setLevel("A1");
+}
+init();
 </script>
 </body>
 </html>
